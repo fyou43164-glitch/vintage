@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Atlas Ball | Moroccan Thrift Store</title>
+  <!-- Google Fonts & Tailwind + custom animations -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome 6 (free) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    /* custom overrides & smooth transitions */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, sans-serif;
+      background: #fefaf5;
+    }
+    .hero-bg {
+      background: linear-gradient(97deg, #1e1a17 0%, #2c2824 100%);
+    }
+    .card-hover {
+      transition: transform 0.25s ease, box-shadow 0.3s ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 20px 25px -12px rgba(0, 0, 0, 0.15);
+    }
+    .btn-primary {
+      background: #1f1c19;
+      transition: all 0.2s ease;
+    }
+    .btn-primary:hover {
+      background: #3a2e28;
+      transform: scale(0.98);
+    }
+    .filter-active {
+      background: #1f1c19;
+      color: white;
+      border-color: #1f1c19;
+    }
+    .modal-overlay {
+      background-color: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(3px);
+    }
+    .rtl-arabic {
+      direction: rtl;
+    }
+    /* loading spinner */
+    .loader {
+      width: 36px;
+      height: 36px;
+      border: 4px solid #e2dcd5;
+      border-top: 4px solid #2c2824;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .fade-in {
+      animation: fadeIn 0.4s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px);}
+      to { opacity: 1; transform: translateY(0);}
+    }
+    .whatsapp-float {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      background: #25D366;
+      color: white;
+      border-radius: 50px;
+      padding: 12px 20px;
+      font-weight: bold;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.2);
+      z-index: 50;
+      transition: 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .whatsapp-float:hover {
+      background: #20b359;
+      transform: scale(1.02);
+    }
+    @media (max-width: 640px) {
+      .whatsapp-float span { display: none; }
+      .whatsapp-float { padding: 12px; border-radius: 50%; }
+      .whatsapp-float i { margin: 0; font-size: 1.5rem; }
+    }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- Main App Container -->
+  <div id="app" class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 relative">
+    
+    <!-- HEADER with logo + arabic / french switcher (simple) -->
+    <header class="py-5 flex flex-wrap items-center justify-between border-b border-beige-300 gap-4">
+      <div class="flex items-center gap-2">
+        <div class="w-10 h-10 bg-black rounded-full flex items-center justify-center text-white font-bold text-xl shadow-md">A</div>
+        <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-gray-800">Atlas <span class="text-amber-800">Ball</span></h1>
+        <span class="text-xs bg-amber-100 px-2 py-1 rounded-full text-amber-800 ml-2">thrift store</span>
+      </div>
+      <!-- Language subtle display (Arabic main, french optional) -->
+      <div class="flex gap-3 text-sm font-medium">
+        <button id="langArBtn" class="px-2 py-1 rounded-md bg-gray-800 text-white">العربية</button>
+        <button id="langFrBtn" class="px-2 py-1 rounded-md bg-gray-200 text-gray-700">Français</button>
+      </div>
+    </header>
+
+    <!-- HERO BANNER -->
+    <div class="hero-bg rounded-3xl mt-6 p-6 md:p-12 flex flex-col md:flex-row justify-between items-center text-white overflow-hidden shadow-xl">
+      <div class="max-w-lg">
+        <p class="text-amber-300 text-sm uppercase tracking-wider mb-2">#SustainableFashion</p>
+        <h2 class="text-3xl md:text-5xl font-bold leading-tight">Second-hand gems<br>from 30 DH to 60 DH</h2>
+        <p class="my-4 text-gray-200">Unique vintage, streetwear & classics — all affordable, all curated in Morocco.</p>
+        <button id="shopNowBtn" class="bg-white text-black px-6 py-3 rounded-full font-semibold shadow-md hover:bg-gray-100 transition">Shop Now →</button>
+      </div>
+      <div class="mt-6 md:mt-0">
+        <img src="https://placehold.co/400x300/f5e6d3/4a3b32?text=Thrift+Fashion" alt="thrift style" class="rounded-2xl shadow-2xl object-cover w-80 md:w-96">
+      </div>
+    </div>
+
+    <!-- Search + Filter Bar -->
+    <div class="mt-10 flex flex-wrap gap-4 items-center justify-between">
+      <div class="relative w-full md:w-80">
+        <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+        <input type="text" id="searchInput" placeholder="Search by name, category..." class="w-full pl-11 pr-4 py-3 rounded-full border border-gray-300 focus:ring-2 focus:ring-black outline-none">
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button data-filter="all" class="filter-btn px-4 py-2 rounded-full border border-gray-400 text-sm font-medium hover:bg-gray-200 transition">All</button>
+        <button data-filter="Men" class="filter-btn px-4 py-2 rounded-full border border-gray-400 text-sm font-medium hover:bg-gray-200 transition">👔 Men</button>
+        <button data-filter="Women" class="filter-btn px-4 py-2 rounded-full border border-gray-400 text-sm font-medium hover:bg-gray-200 transition">👗 Women</button>
+        <button data-filter="Kids" class="filter-btn px-4 py-2 rounded-full border border-gray-400 text-sm font-medium hover:bg-gray-200 transition">🧸 Kids</button>
+        <div class="relative ml-2">
+          <select id="priceFilter" class="px-4 py-2 rounded-full border border-gray-400 bg-white text-sm">
+            <option value="all">All prices (30–60 DH)</option>
+            <option value="low">30 DH – 45 DH</option>
+            <option value="high">46 DH – 60 DH</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading spinner -->
+    <div id="loadingSpinner" class="hidden justify-center my-12">
+      <div class="loader"></div>
+    </div>
+
+    <!-- PRODUCT SECTIONS: New Arrivals + Best Sellers combined display (dynamic) -->
+    <div class="mt-10">
+      <div class="flex flex-wrap justify-between items-center border-b pb-2 mb-6">
+        <h2 class="text-2xl font-bold text-gray-800"><span id="sectionTitle">🔥 New Arrivals</span></h2>
+        <div class="flex gap-3">
+          <button id="showNewBtn" class="text-sm font-semibold border-b-2 border-transparent hover:border-black pb-1">New Arrivals</button>
+          <button id="showBestsellerBtn" class="text-sm font-semibold border-b-2 border-transparent hover:border-black pb-1">Best Sellers</button>
+        </div>
+      </div>
+      <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-7 fade-in"></div>
+    </div>
+
+    <!-- Cart Sidebar Modal -->
+    <div id="cartModal" class="fixed inset-0 z-50 hidden modal-overlay transition-all duration-300">
+      <div class="absolute right-0 top-0 h-full w-full max-w-md bg-white shadow-2xl p-6 overflow-y-auto transform transition-transform">
+        <div class="flex justify-between items-center border-b pb-3">
+          <h3 class="text-xl font-bold">🛒 Your Cart (<span id="cartCount">0</span>)</h3>
+          <button id="closeCartBtn" class="text-2xl">&times;</button>
+        </div>
+        <div id="cartItemsList" class="py-4 space-y-4"></div>
+        <div class="border-t pt-4 mt-4">
+          <div class="flex justify-between font-bold text-lg"><span>Total:</span><span id="cartTotal">0.00 DH</span></div>
+          <button id="checkoutBtn" class="w-full mt-5 btn-primary text-white py-3 rounded-xl font-semibold">Proceed to Checkout</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Checkout Modal (simple COD) -->
+    <div id="checkoutModal" class="fixed inset-0 z-50 hidden modal-overlay items-center justify-center">
+      <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
+        <button id="closeCheckoutBtn" class="absolute right-4 top-4 text-gray-500 text-2xl">&times;</button>
+        <h3 class="text-2xl font-bold mb-4">📦 Cash on Delivery</h3>
+        <form id="checkoutForm">
+          <input type="text" id="fullName" placeholder="Full name" required class="w-full border rounded-xl p-3 mb-3">
+          <input type="text" id="city" placeholder="City" required class="w-full border rounded-xl p-3 mb-3">
+          <input type="text" id="address" placeholder="Address" required class="w-full border rounded-xl p-3 mb-3">
+          <input type="tel" id="phone" placeholder="Phone number" required class="w-full border rounded-xl p-3 mb-3">
+          <button type="submit" class="w-full bg-emerald-700 text-white py-3 rounded-xl font-semibold">Confirm Order (COD)</button>
+        </form>
+        <p class="text-xs text-gray-500 mt-3 text-center">Pay when you receive the item</p>
+      </div>
+    </div>
+
+    <!-- Contact Section -->
+    <div class="mt-16 bg-beige-100 rounded-3xl p-8 grid md:grid-cols-2 gap-8 bg-[#f8f2ea]">
+      <div>
+        <h3 class="text-2xl font-bold flex items-center gap-2"><i class="fas fa-envelope"></i> Contact Us</h3>
+        <p class="mt-3 text-gray-700"><i class="fas fa-envelope-open-text w-6"></i> Email: <a href="mailto:Fyou43164@gmail.com" class="underline">Fyou43164@gmail.com</a></p>
+        <p class="mt-2"><i class="fas fa-phone-alt"></i> Phone: +212 607 677358</p>
+        <div class="mt-5 flex gap-3">
+          <a href="https://wa.me/212607677358?text=Hello%20Atlas%20Ball%2C%20I'm%20interested%20in%20thrift%20items!" target="_blank" class="bg-green-600 text-white px-5 py-2 rounded-full inline-flex items-center gap-2"><i class="fab fa-whatsapp"></i> WhatsApp</a>
+        </div>
+      </div>
+      <div class="bg-white p-5 rounded-xl shadow-sm">
+        <h4 class="font-bold text-lg">📍 Thrift Store Morocco</h4>
+        <p class="text-sm text-gray-600">Casablanca / Rabat / Marrakech — nationwide delivery with COD</p>
+        <p class="text-sm mt-2">✨ All items between 30 DH - 60 DH, quality checked.</p>
+      </div>
+    </div>
+
+    <!-- Admin Panel (simple expandable) -->
+    <div class="mt-8 mb-10 border-t pt-6">
+      <details class="bg-gray-50 rounded-xl p-4 cursor-pointer">
+        <summary class="font-bold text-lg flex items-center gap-2"><i class="fas fa-user-shield"></i> Admin Panel — Manage Products & Orders</summary>
+        <div class="mt-4 grid md:grid-cols-2 gap-6">
+          <!-- add product form -->
+          <div class="bg-white p-4 rounded-xl shadow">
+            <h4 class="font-bold">➕ Add New Product</h4>
+            <input type="text" id="adminProductName" placeholder="Product Name" class="border w-full p-2 my-2 rounded">
+            <select id="adminCategory" class="border w-full p-2 my-2 rounded">
+              <option value="Men">Men</option>
+              <option value="Women">Women</option>
+              <option value="Kids">Kids</option>
+            </select>
+            <input type="number" id="adminPrice" placeholder="Price (30-60 DH)" min="30" max="60" class="border w-full p-2 my-2 rounded">
+            <input type="text" id="adminImage" placeholder="Image URL (or placeholder)" class="border w-full p-2 my-2 rounded">
+            <input type="text" id="adminCondition" placeholder="Condition e.g. Like New, Good" class="border w-full p-2 my-2 rounded">
+            <input type="text" id="adminSize" placeholder="Size (S, M, L, XL)" class="border w-full p-2 my-2 rounded">
+            <textarea id="adminDesc" placeholder="Short description" class="border w-full p-2 my-2 rounded"></textarea>
+            <button id="addProductBtn" class="bg-black text-white w-full py-2 rounded-md">Add Item</button>
+          </div>
+          <!-- orders list & delete products -->
+          <div class="bg-white p-4 rounded-xl shadow">
+            <h4 class="font-bold">📦 Recent Orders</h4>
+            <div id="adminOrdersList" class="max-h-48 overflow-y-auto text-sm space-y-2 mt-2"></div>
+            <hr class="my-3">
+            <h4 class="font-bold">🗑️ Delete Product</h4>
+            <select id="deleteProductSelect" class="border w-full p-2 rounded"></select>
+            <button id="deleteProductBtn" class="bg-red-700 text-white w-full mt-2 py-1 rounded">Delete Selected</button>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+  <a href="https://wa.me/212607677358?text=Bonjour%20Atlas%20Ball!" target="_blank" class="whatsapp-float"><i class="fab fa-whatsapp text-xl"></i><span>Chat on WhatsApp</span></a>
+
+  <script>
+    // ---------- INITIAL PRODUCTS (min 30 DH - max 60 DH) ----------
+    let products = [
+      { id: "p1", name: "Vintage Denim Jacket", category: "Men", price: 55, image: "https://placehold.co/400x500/e8ddcf/2f2a24?text=Denim+Jacket", condition: "Very Good", size: "L", desc: "Classic blue denim, slight worn look", isNew: true, salesCount: 12 },
+      { id: "p2", name: "Floral Summer Dress", category: "Women", price: 45, image: "https://placehold.co/400x500/f0e0d0/382e28?text=Floral+Dress", condition: "Like New", size: "M", desc: "Beautiful bohemian style", isNew: true, salesCount: 28 },
+      { id: "p3", name: "Graphic Tee", category: "Kids", price: 30, image: "https://placehold.co/400x500/f2e5d8/332b25?text=Kids+Tee", condition: "Good", size: "8Y", desc: "Fun cartoon print", isNew: false, salesCount: 45 },
+      { id: "p4", name: "Leather Biker Jacket", category: "Men", price: 60, image: "https://placehold.co/400x500/e3d4c4/2a241f?text=Biker+Jacket", condition: "Excellent", size: "XL", desc: "Genuine faux leather", isNew: false, salesCount: 19 },
+      { id: "p5", name: "Wool Cardigan", category: "Women", price: 48, image: "https://placehold.co/400x500/ecdccd/3f3530?text=Cardigan", condition: "Good", size: "S", desc: "Cozy beige knit", isNew: true, salesCount: 8 },
+      { id: "p6", name: "Sporty Hoodie", category: "Kids", price: 38, image: "https://placehold.co/400x500/f7eadb/3f3530?text=Hoodie", condition: "Like New", size: "10Y", desc: "Warm fleece", isNew: false, salesCount: 33 },
+    ];
+
+    // cart array {id, quantity}
+    let cart = JSON.parse(localStorage.getItem('atlasCart')) || [];
+    // orders array
+    let orders = JSON.parse(localStorage.getItem('atlasOrders')) || [];
+
+    // Helper: save cart to localStorage
+    function saveCart() { localStorage.setItem('atlasCart', JSON.stringify(cart)); renderCartModal(); updateCartBadge(); }
+    function updateCartBadge() { document.getElementById('cartCount').innerText = cart.reduce((s, i) => s + i.quantity, 0); }
+
+    // Render products grid based on filters, view mode (new / best)
+    let currentView = "new"; // "new" or "bestseller"
+    let currentCategoryFilter = "all";
+    let currentSearch = "";
+    let currentPriceRange = "all";
+
+    function filterProducts() {
+      let filtered = [...products];
+      // search
+      if (currentSearch.trim()) {
+        filtered = filtered.filter(p => p.name.toLowerCase().includes(currentSearch.toLowerCase()) || p.category.toLowerCase().includes(currentSearch.toLowerCase()));
+      }
+      // category
+      if (currentCategoryFilter !== "all") filtered = filtered.filter(p => p.category === currentCategoryFilter);
+      // price range
+      if (currentPriceRange === "low") filtered = filtered.filter(p => p.price >= 30 && p.price <= 45);
+      else if (currentPriceRange === "high") filtered = filtered.filter(p => p.price >= 46 && p.price <= 60);
+      // view new / best
+      if (currentView === "new") filtered = filtered.filter(p => p.isNew === true);
+      else if (currentView === "bestseller") filtered = filtered.sort((a,b) => b.salesCount - a.salesCount).slice(0, 8);
+      return filtered;
+    }
+
+    function renderProducts() {
+      const grid = document.getElementById('productsGrid');
+      const filtered = filterProducts();
+      if (filtered.length === 0) { grid.innerHTML = `<div class="col-span-full text-center py-12 text-gray-500">No items found ✨</div>`; return; }
+      grid.innerHTML = filtered.map(p => `
+        <div class="bg-white rounded-2xl overflow-hidden shadow-md card-hover transition-all">
+          <img src="${p.image}" alt="${p.name}" class="h-64 w-full object-cover hover:scale-105 transition duration-300">
+          <div class="p-4">
+            <div class="flex justify-between items-start"><h3 class="font-bold text-lg">${p.name}</h3><span class="bg-amber-100 px-2 py-1 rounded-full text-sm">${p.category}</span></div>
+            <p class="text-gray-500 text-sm">${p.condition} • Size ${p.size}</p>
+            <p class="font-bold text-xl mt-1">${p.price} DH</p>
+            <p class="text-xs text-gray-400 line-clamp-1">${p.desc.substring(0, 60)}</p>
+            <button data-id="${p.id}" class="add-to-cart-btn w-full mt-3 bg-black text-white py-2 rounded-full text-sm font-medium hover:bg-gray-800">Add to Cart</button>
+          </div>
+        </div>
+      `).join('');
+      // attach add-to-cart events
+      document.querySelectorAll('.add-to-cart-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const id = btn.getAttribute('data-id');
+          addToCart(id);
+        });
+      });
+    }
+
+    function addToCart(productId) {
+      const product = products.find(p => p.id === productId);
+      if (!product) return;
+      const existing = cart.find(item => item.id === productId);
+      if (existing) existing.quantity += 1;
+      else cart.push({ id: productId, quantity: 1 });
+      saveCart();
+      showTemporaryToast(`🛍️ ${product.name} added`);
+    }
+
+    function renderCartModal() {
+      const container = document.getElementById('cartItemsList');
+      if (cart.length === 0) { container.innerHTML = '<div class="text-center text-gray-400 py-6">Your cart is empty</div>'; document.getElementById('cartTotal').innerText = "0.00 DH"; return; }
+      let total = 0;
+      container.innerHTML = cart.map(item => {
+        const prod = products.find(p => p.id === item.id);
+        if (!prod) return '';
+        const itemTotal = prod.price * item.quantity;
+        total += itemTotal;
+        return `
+          <div class="flex justify-between items-center border-b pb-2">
+            <div><img src="${prod.image}" class="w-12 h-12 object-cover rounded-md"> <span class="font-medium">${prod.name}</span> <span class="text-xs">x${item.quantity}</span></div>
+            <div>${itemTotal} DH</div>
+            <button data-id="${item.id}" class="remove-item text-red-500 text-lg font-bold">🗑️</button>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('cartTotal').innerText = total.toFixed(2) + " DH";
+      document.querySelectorAll('.remove-item').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const id = btn.getAttribute('data-id');
+          cart = cart.filter(i => i.id !== id);
+          saveCart();
+        });
+      });
+    }
+
+    function showTemporaryToast(msg) {
+      let toast = document.createElement('div');
+      toast.className = 'fixed bottom-20 left-1/2 transform -translate-x-1/2 bg-black text-white px-5 py-2 rounded-full text-sm z-50 shadow-lg';
+      toast.innerText = msg;
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 1800);
+    }
+
+    // Checkout logic
+    document.getElementById('checkoutBtn')?.addEventListener('click', () => {
+      if (cart.length === 0) { alert('Cart is empty'); return; }
+      document.getElementById('checkoutModal').classList.remove('hidden');
+      document.getElementById('checkoutModal').classList.add('flex');
+    });
+    document.getElementById('closeCheckoutBtn')?.addEventListener('click', () => document.getElementById('checkoutModal').classList.add('hidden'));
+    document.getElementById('checkoutForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fullName = document.getElementById('fullName').value;
+      const city = document.getElementById('city').value;
+      const address = document.getElementById('address').value;
+      const phone = document.getElementById('phone').value;
+      if (!fullName || !city || !address || !phone) return alert('Fill all fields');
+      const orderItems = cart.map(item => {
+        const p = products.find(pr => pr.id === item.id);
+        return { id: p.id, name: p.name, price: p.price, quantity: item.quantity, total: p.price * item.quantity };
+      });
+      const totalOrder = orderItems.reduce((s,i) => s + i.total, 0);
+      const newOrder = { id: Date.now(), customer: { fullName, city, address, phone }, items: orderItems, total: totalOrder, date: new Date().toLocaleString(), method: "Cash on Delivery" };
+      orders.unshift(newOrder);
+      localStorage.setItem('atlasOrders', JSON.stringify(orders));
+      cart = [];
+      saveCart();
+      document.getElementById('checkoutModal').classList.add('hidden');
+      alert(`✅ Order placed! Total ${totalOrder} DH, will be delivered to ${city}. Pay on delivery.`);
+      renderProducts();
+      renderAdminOrders();
+    });
+
+    function renderAdminOrders() {
+      const container = document.getElementById('adminOrdersList');
+      if (!container) return;
+      if (orders.length === 0) { container.innerHTML = '<p class="text-gray-400">No orders yet.</p>'; return; }
+      container.innerHTML = orders.slice(0, 5).map(o => `<div class="border-b pb-1 text-xs"><b>${o.customer.fullName}</b> (${o.customer.city}) - ${o.total} DH - ${o.date}</div>`).join('');
+    }
+
+    function updateDeleteSelect() {
+      const select = document.getElementById('deleteProductSelect');
+      if (select) select.innerHTML = products.map(p => `<option value="${p.id}">${p.name} - ${p.price} DH</option>`).join('');
+    }
+
+    // admin add product
+    document.getElementById('addProductBtn')?.addEventListener('click', () => {
+      const name = document.getElementById('adminProductName').value.trim();
+      const category = document.getElementById('adminCategory').value;
+      let price = parseInt(document.getElementById('adminPrice').value);
+      const image = document.getElementById('adminImage').value.trim() || "https://placehold.co/400x500/e6dbd0/3d322b?text=Thrift+Item";
+      const condition = document.getElementById('adminCondition').value.trim() || "Good";
+      const size = document.getElementById('adminSize').value.trim() || "M";
+      const desc = document.getElementById('adminDesc').value.trim() || "Stylish second-hand piece";
+      if (!name) return alert('Product name required');
+      if (isNaN(price)) price = 45;
+      if (price < 30) price = 30;
+      if (price > 60) price = 60;
+      const newId = "p" + Date.now();
+      const newProduct = { id: newId, name, category, price, image, condition, size, desc, isNew: true, salesCount: 0 };
+      products.push(newProduct);
+      updateDeleteSelect();
+      renderProducts();
+      alert(`Product "${name}" added!`);
+      document.getElementById('adminProductName').value = '';
+      document.getElementById('adminPrice').value = '';
+    });
+    document.getElementById('deleteProductBtn')?.addEventListener('click', () => {
+      const select = document.getElementById('deleteProductSelect');
+      const idToDel = select.value;
+      products = products.filter(p => p.id !== idToDel);
+      cart = cart.filter(c => c.id !== idToDel);
+      saveCart();
+      updateDeleteSelect();
+      renderProducts();
+      alert('Product removed');
+    });
+
+    // Event listeners for filters
+    document.getElementById('searchInput')?.addEventListener('input', (e) => { currentSearch = e.target.value; renderProducts(); });
+    document.getElementById('priceFilter')?.addEventListener('change', (e) => { currentPriceRange = e.target.value; renderProducts(); });
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('filter-active', 'bg-black', 'text-white'));
+        btn.classList.add('filter-active', 'bg-black', 'text-white');
+        currentCategoryFilter = btn.getAttribute('data-filter');
+        renderProducts();
+      });
+    });
+    document.getElementById('showNewBtn')?.addEventListener('click', () => { currentView = "new"; document.getElementById('sectionTitle').innerText = "✨ New Arrivals"; renderProducts(); });
+    document.getElementById('showBestsellerBtn')?.addEventListener('click', () => { currentView = "bestseller"; document.getElementById('sectionTitle').innerText = "⭐ Best Sellers"; renderProducts(); });
+    document.getElementById('shopNowBtn')?.addEventListener('click', () => { window.scrollTo({ top: document.getElementById('productsGrid').offsetTop - 70, behavior: 'smooth' }); });
+    document.getElementById('cartModal')?.addEventListener('click', (e) => { if(e.target === document.getElementById('cartModal')) document.getElementById('cartModal').classList.add('hidden'); });
+    document.querySelector('.fa-shopping-cart')?.addEventListener('click', () => {});
+    // open cart
+    const cartIcon = document.createElement('div'); // we add floating cart button
+    const cartBtn = document.createElement('button');
+    cartBtn.innerHTML = '<i class="fas fa-shopping-bag text-xl"></i><span id="cartCounterBadge" class="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">0</span>';
+    cartBtn.className = 'fixed bottom-6 left-6 bg-black text-white p-3 rounded-full shadow-lg z-50';
+    document.body.appendChild(cartBtn);
+    cartBtn.addEventListener('click', () => { renderCartModal(); document.getElementById('cartModal').classList.remove('hidden'); });
+    function updateCartBadgeExt() {
+      const count = cart.reduce((s,i) => s + i.quantity,0);
+      const badge = document.getElementById('cartCounterBadge');
+      if (badge) badge.innerText = count;
+      document.getElementById('cartCount').innerText = count;
+    }
+    window.updateCartBadge = updateCartBadgeExt;
+    saveCart = (function(orig) { return function() { orig(); updateCartBadgeExt(); renderCartModal(); }; })(saveCart);
+    saveCart();
+    renderProducts();
+    renderAdminOrders();
+    updateDeleteSelect();
+    // simple language toggles (demo)
+    document.getElementById('langArBtn')?.addEventListener('click', () => alert("العربية: مرحباً بكم في Atlas Ball! (demo UI)"));
+    document.getElementById('langFrBtn')?.addEventListener('click', () => alert("Français : Bienvenue chez Atlas Ball !"));
+  </script>
+</body>
+</html>
